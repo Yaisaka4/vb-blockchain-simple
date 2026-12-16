@@ -74,7 +74,7 @@ npm run dev                   # mở trình duyệt tại http://localhost:5173
 
 ```bash
 node --test server/chain.test.js   # 24/24 bài kiểm thử đơn vị lõi blockchain (SHA-256, Merkle, ECDSA, PoA, thu hồi 2/3)
-node tools/check.js                # 7/7 kịch bản tích hợp qua REST API (yêu cầu đang bật 4 node ở Terminal 1)
+node tools/check.js                # 8/8 kịch bản tích hợp qua REST API (yêu cầu đang bật 4 node ở Terminal 1)
 ```
 
 ### 2. Luồng kiểm thử nhanh 7 bước trên giao diện (`http://localhost:5173`)
@@ -115,6 +115,21 @@ journalctl -u vb-backup -n 5
 
 ---
 
+## Chạy cả mạng trên VPS (không cần máy local)
+
+Cả 4 node chạy trên VPS sau Caddy: trang web ở `https://TEN_MIEN`, node trường ở `/n1`, `/n2`, `/n3`. Build giao diện ở máy mình (`cd web && npm run build`), chép `server/ tools/ deploy/ web/samples web/dist` vào `/opt/vb-backup` trên VPS (**trừ** `web/dist/config.js` vì file đó trỏ về localhost), rồi trên VPS:
+
+```bash
+cd /opt/vb-backup
+node tools/setup.js --public https://TEN_MIEN   # sinh khóa ngay trên VPS; XÓA data/ cũ
+chown -R vbbackup data web/config.js && chmod -R go-rwx data
+cp deploy/vb-node@.service /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now vb-node@{node1,node2,node3,backup}
+# thêm nội dung deploy/Caddyfile (đổi tên miền) vào /etc/caddy/Caddyfile rồi: systemctl reload caddy
+```
+
+---
+
 ## Cấu trúc Thư mục
 
 ```text
@@ -126,8 +141,8 @@ web/      Ứng dụng giao diện React 18 + TypeScript + Vite + Tailwind CSS +
           src/components/ (AppLayout, ProtectedRoute, CertificateResultCard, BlockWaitBanner, UI primitives)
           src/contexts/AuthContext.tsx (quản lý phiên JWT & tự động xoay vòng token)
           src/lib/ (api.ts, network.ts, schemas.ts — 6 lược đồ Zod, notify.ts, utils.ts)
-tools/    setup.js (sinh khóa & genesis), make-pdf.js (tạo PDF mẫu), start-local.js (chạy 4 node), check.js (7 test tích hợp)
-deploy/   vb-backup.service (tệp dịch vụ systemd mẫu cho nút dự phòng trên Ubuntu)
+tools/    setup.js (sinh khóa & genesis), make-pdf.js (tạo PDF mẫu), start-local.js (chạy 4 node), check.js (8 test tích hợp)
+deploy/   vb-node@.service + Caddyfile (cả mạng trên một VPS); vb-backup.service (tệp dịch vụ systemd mẫu cho nút dự phòng trên Ubuntu)
 docs/     Tài liệu hướng dẫn (.docx), kịch bản demo (.docx), diagrams.html (nguồn sơ đồ SVG), img/
 ```
 

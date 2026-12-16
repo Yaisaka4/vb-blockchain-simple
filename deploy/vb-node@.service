@@ -1,0 +1,18 @@
+# Một node của mạng trên VPS: vb-node@node1, @node2, @node3, @backup (tên = thư mục trong data/).
+# Xem log: journalctl -u vb-node@node1 -f
+[Unit]
+Description=Node blockchain van bang (%i)
+After=network-online.target
+
+[Service]
+ExecStart=/opt/vb-backup/bin/node --max-old-space-size=48 /opt/vb-backup/server/node.js /opt/vb-backup/data/%i
+WorkingDirectory=/opt/vb-backup
+Restart=always
+RestartSec=5
+User=vbbackup
+MemoryMax=100M
+OOMScoreAdjust=1000
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

@@ -96,7 +96,7 @@ export const ExplorerPage: React.FC = () => {
   const canonicalChain = canonicalSnapshot?.data?.chain ?? [];
   const nextTurnSchool = SCHOOL_NAMES[(highest + 1) % SCHOOL_NAMES.length];
 
-  const canUseSecurityDemo = user?.role !== 'student';
+  const canUseSecurityDemo = !!user && user.role !== 'student';
 
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-8 py-8 sm:py-10 space-y-8">

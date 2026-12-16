@@ -90,13 +90,9 @@ export const LoginPage: React.FC = () => {
 
   useEffect(() => {
     if (isAuthenticated && user) {
-      const target =
-        decodedFrom && decodedFrom.startsWith('/')
-          ? decodedFrom
-          : getDashboardPathForRole(user.role);
-      navigate(target, { replace: true });
+      navigate(getDashboardPathForRole(user.role), { replace: true });
     }
-  }, [isAuthenticated, user, decodedFrom, navigate]);
+  }, [isAuthenticated, user, navigate]);
 
   const onSubmit = async (values: LoginFormValues) => {
     setSubmitting(true);
@@ -107,11 +103,7 @@ export const LoginPage: React.FC = () => {
           ? 'Đã cấp JWT (Demo 20s — tự động xoay vòng Refresh Token).'
           : 'Xác thực JWT Access Token & Refresh Token thành công.',
       });
-      const destination =
-        decodedFrom && decodedFrom.startsWith('/')
-          ? decodedFrom
-          : getDashboardPathForRole(loggedUser.role);
-      navigate(destination, { replace: true });
+      navigate(getDashboardPathForRole(loggedUser.role), { replace: true });
     } catch (err: unknown) {
       appAlert.error('Đăng nhập thất bại', {
         description:

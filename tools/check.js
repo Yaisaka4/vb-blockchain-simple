@@ -8,9 +8,18 @@ const NET = JSON.parse(fs.readFileSync('web/config.js', 'utf8').split('=')[1].tr
 const [A, B, C] = NET.schools;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function api(node, path, body, method) {
+// Thao tác ghi cần đăng nhập: /issuers là Bộ, còn lại là trường giữ node đó
+const tokens = {};
+async function login(username) {
+  return tokens[username] ||= (await (await fetch(A + '/auth/login', {
+    method: 'POST', body: JSON.stringify({ username, password: 'Password@123' }),
+  })).json()).accessToken;
+}
+
+async function api(node, path, body, method, username) {
+  username ||= path.startsWith('/issuers') ? 'bo.gddt' : 'daihoc.' + 'abc'[Math.max(0, NET.schools.indexOf(node))];
   const res = await fetch(node + path, {
-    method: method || (body ? 'POST' : 'GET'), headers: { 'Content-Type': 'application/json' },
+    method: method || (body ? 'POST' : 'GET'), headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + await login(username) },
     body: body && JSON.stringify(body),
   });
   const data = await res.json();
@@ -53,6 +62,15 @@ async function scenario(name, fn) {
     });
     const heights = await Promise.all(nodes.map((n) => api(n, '/info').then((i) => i.height, () => 'tắt')));
     return 'độ cao các node: ' + heights.join(' / ');
+  });
+
+  await scenario('1b. Sai vai trò hoặc chưa đăng nhập thì không cấp được bằng', async () => {
+    const body = { certId: certId + '-X', studentId: 'SV001', pdfBase64: fake };
+    for (const u of ['sv001', 'bo.gddt', 'daihoc.b']) assert.strictEqual((await api(A, '/certificates', body, 'POST', u)).http, 403, u);
+    const anon = await fetch(A + '/certificates', { method: 'POST', body: JSON.stringify(body) });
+    assert.strictEqual(anon.status, 401);
+    assert.strictEqual((await api(A, '/issuers', { publicKey: 'x', name: 'x' }, 'POST', 'daihoc.a')).http, 403);
+    return 'sinh viên, Bộ, trường khác: 403; chưa đăng nhập: 401';
   });
 
   await scenario('2. Xác minh PDF thật', async () => {

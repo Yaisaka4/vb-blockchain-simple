@@ -1,0 +1,8 @@
+# Ghép thêm vào /etc/caddy/Caddyfile. node.js tự bỏ tiền tố /n1 /n2 /n3 khỏi đường dẫn.
+vanbang.103-195-238-224.sslip.io {
+	encode zstd gzip
+	reverse_proxy /n1/* 127.0.0.1:3001
+	reverse_proxy /n2/* 127.0.0.1:3002
+	reverse_proxy /n3/* 127.0.0.1:3003
+	reverse_proxy 127.0.0.1:3100
+}

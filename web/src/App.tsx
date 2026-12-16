@@ -1,6 +1,6 @@
 import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
-import { AuthProvider } from '@/contexts/AuthContext';
+import { AuthProvider, getDashboardPathForRole, useAuth } from '@/contexts/AuthContext';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -20,6 +20,12 @@ const LegacyVerifyRedirect: React.FC = () => {
   return <Navigate to={`/verify${q ? `?${q}` : ''}`} replace />;
 };
 
+// Đã đăng nhập thì mở thẳng module của vai trò đó, không qua trang chủ
+const HomeRoute: React.FC = () => {
+  const { user, isAuthenticated } = useAuth();
+  return isAuthenticated && user ? <Navigate to={getDashboardPathForRole(user.role)} replace /> : <HomePage />;
+};
+
 export const App: React.FC = () => {
   return (
     <BrowserRouter>
@@ -27,7 +33,7 @@ export const App: React.FC = () => {
         <AuthProvider>
           <AppLayout>
             <Routes>
-              <Route path="/" element={<HomePage />} />
+              <Route path="/" element={<HomeRoute />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/verify" element={<VerifyPage />} />
               <Route path="/tuyen-dung.html" element={<LegacyVerifyRedirect />} />

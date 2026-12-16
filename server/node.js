@@ -239,6 +239,15 @@ function bearerToken(req) {
   return match[1].trim();
 }
 
+// Chỉ đúng vai trò mới được ký bằng khóa của node; tài khoản trường chỉ dùng được node của chính trường đó
+const mySchool = genesis.transactions[0].validators.findIndex((v) => v.publicKey === myKey);
+function requireRole(req, role) {
+  const { user } = verifyJwt(bearerToken(req), 'access');
+  if (user.role !== role || (role === 'university' && user.schoolIndex !== mySchool)) {
+    throw httpError(403, 'Tài khoản này không có quyền thực hiện thao tác trên node ' + name);
+  }
+}
+
 // Bảng định tuyến: [phương thức, đường dẫn (regex), hàm xử lý(body, tham số trong URL)]
 const routes = [
   ['POST', /^\/auth\/login$/, (b) => {
@@ -280,14 +289,16 @@ const routes = [
   ['POST', /^\/tx$/, (tx) => ({ ok: addTx(tx) })],
   ['POST', /^\/blocks$/, (block) => ({ ok: receiveBlock(block) })],
   ['POST', /^\/chain$/, (other) => ({ ok: receiveChain(other) })],
-  ['POST', /^\/certificates$/, (b) => {
+  ['POST', /^\/certificates$/, (b, req) => {
+    requireRole(req, 'university');
     if (!b.certId || !b.studentId) throw httpError(400, 'Cần mã văn bằng và mã sinh viên');
     const key = needKey(config.privateKey, 'khóa của trường');
     return submit(bc.signTx({ type: 'ISSUE', certId: b.certId.trim(), docHash: pdfHash(b.pdfBase64),
       studentRef: bc.sha256(b.studentId.trim() + config.salt), issuer: myKey, issuedAt: Date.now() }, key));
   }],
   // Yêu cầu thu hồi: file bằng chứng lưu NGOÀI chain, tại máy của trường gửi yêu cầu; chain chỉ giữ hash của file
-  ['POST', /^\/certificates\/([^/]+)\/revoke$/, (b, id) => {
+  ['POST', /^\/certificates\/([^/]+)\/revoke$/, (b, id, req) => {
+    requireRole(req, 'university');
     if (!b.reason) throw httpError(400, 'Cần nhập lý do thu hồi');
     if (!b.evidenceBase64) throw httpError(400, 'Cần tải lên file bằng chứng (PDF hoặc ảnh)');
     const key = needKey(config.privateKey, 'khóa của trường');
@@ -300,7 +311,8 @@ const routes = [
     return { ...r, message: 'Đã gửi yêu cầu thu hồi, chờ các trường khác xem bằng chứng và chấp nhận' };
   }],
   // Trường khác chấp nhận yêu cầu thu hồi (ký bằng khóa của chính trường đó)
-  ['POST', /^\/certificates\/([^/]+)\/approve-revoke$/, (b, id) => {
+  ['POST', /^\/certificates\/([^/]+)\/approve-revoke$/, (b, id, req) => {
+    requireRole(req, 'university');
     const key = needKey(config.privateKey, 'khóa của trường');
     const r = submit(bc.signTx({ type: 'REVOKE_APPROVE', certId: id, issuer: myKey, approvedAt: Date.now() }, key));
     return { ...r, message: 'Đã chấp nhận yêu cầu thu hồi ' + id };
@@ -319,14 +331,21 @@ const routes = [
     return Object.values(state.certs).filter((c) => c.studentRef === ref).map((c) => findCert('certId', c.certId));
   }],
   ['GET', /^\/issuers$/, () => ({ issuers: state.issuers, schools: genesis.transactions[0].validators })],
-  ['POST', /^\/issuers$/, (b) => submit(bc.signTx({ type: 'ADD_ISSUER', publicKey: b.publicKey, name: b.name, timestamp: Date.now() },
-    needKey(config.adminKey, 'khóa Admin — chỉ node 1 (máy của Bộ GD&ĐT) cấp/gỡ quyền được')))],
-  ['DELETE', /^\/issuers\/([^/]+)$/, (b, key) => submit(bc.signTx({ type: 'REMOVE_ISSUER', publicKey: key, timestamp: Date.now() },
-    needKey(config.adminKey, 'khóa Admin — chỉ node 1 (máy của Bộ GD&ĐT) cấp/gỡ quyền được')))],
+  ['POST', /^\/issuers$/, (b, req) => {
+    requireRole(req, 'ministry');
+    return submit(bc.signTx({ type: 'ADD_ISSUER', publicKey: b.publicKey, name: b.name, timestamp: Date.now() },
+      needKey(config.adminKey, 'khóa Admin — chỉ node 1 (máy của Bộ GD&ĐT) cấp/gỡ quyền được')));
+  }],
+  ['DELETE', /^\/issuers\/([^/]+)$/, (b, key, req) => {
+    requireRole(req, 'ministry');
+    return submit(bc.signTx({ type: 'REMOVE_ISSUER', publicKey: key, timestamp: Date.now() },
+      needKey(config.adminKey, 'khóa Admin — chỉ node 1 (máy của Bộ GD&ĐT) cấp/gỡ quyền được')));
+  }],
   // Giả lập tấn công cho tools/check.js: sửa dữ liệu block cuối ngay trong file chain.json của node này
   // (khi demo thì sửa tay file chain.json — giao diện không có nút này)
-  ['POST', /^\/debug\/tamper$/, () => {
+  ['POST', /^\/debug\/tamper$/, (b, req) => {
     if (config.noDebug) throw httpError(403, 'Node này tắt chức năng giả lập tấn công'); // node trên Internet
+    if (verifyJwt(bearerToken(req), 'access').user.role === 'student') throw httpError(403, 'Sinh viên không dùng được chức năng này');
     if (chain.length < 2) throw httpError(400, 'Chưa có block nào ngoài genesis để sửa');
     const tx = tip().transactions[0];
     tx.docHash = bc.sha256('bằng giả ' + Date.now());
@@ -402,7 +421,7 @@ const server = http.createServer(async (req, res) => {
   res.end(JSON.stringify(result));
 });
 
-server.listen(config.port, () => {
+server.listen(config.port, config.host, () => { // host bỏ trống = nghe mọi địa chỉ
   console.log(`${name} chạy ở cổng ${config.port} | ${config.readonly ? 'node chỉ đọc' : 'node trường'} | độ cao ${tip().index} | chain ${status.valid ? 'hợp lệ' : 'KHÔNG hợp lệ: ' + status.error}`);
 });
 setInterval(tick, 1000);

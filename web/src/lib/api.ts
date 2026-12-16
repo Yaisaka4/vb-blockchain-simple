@@ -479,6 +479,5 @@ export function triggerNodeTamper(nodeUrl: string) {
   return nodeRequest<{ ok: boolean; valid: boolean; error: string | null }>(nodeUrl, '/debug/tamper', {
     method: 'POST',
     body: {},
-    auth: false,
   });
 }
