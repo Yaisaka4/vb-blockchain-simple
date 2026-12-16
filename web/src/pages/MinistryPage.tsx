@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   Server,
   Copy,
-  RefreshCw,
 } from 'lucide-react';
 import { appAlert } from '@/lib/notify';
 import {
@@ -21,6 +20,7 @@ import {
 } from '@/lib/api';
 import { shortHash } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { RefreshButton } from '@/components/shared/RefreshButton';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -59,12 +59,14 @@ export const MinistryPage: React.FC = () => {
       setData(issuers);
       setWaitFromHeight((prev) => (prev !== null && info.height > prev ? null : prev));
       appAlert.dismiss('ministry-offline');
+      return true;
     } catch {
       appAlert.error('Không kết nối được Node 1 (Máy chủ Bộ GD&ĐT)', {
         id: 'ministry-offline',
         description: `Hãy bật mạng qua lệnh node tools/start-local.js (${getMinistryNodeUrl()}).`,
         durationMs: 0,
       });
+      return false;
     }
   }, []);
 
@@ -141,10 +143,7 @@ export const MinistryPage: React.FC = () => {
           </p>
         </div>
 
-        <Button variant="outline" className="self-start sm:self-auto" onClick={loadData}>
-          <RefreshCw className="h-4 w-4" />
-          <span>Làm mới</span>
-        </Button>
+        <RefreshButton label="Làm mới" className="self-start sm:self-auto" onRefresh={loadData} />
       </motion.div>
 
       <BlockWaitBanner

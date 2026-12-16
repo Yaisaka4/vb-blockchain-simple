@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   WifiOff,
   Flame,
-  RefreshCw,
   Eye,
   Cpu,
   Server,
@@ -22,6 +21,7 @@ import {
 } from '@/lib/api';
 import { formatDateTime, shortHash } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { RefreshButton } from '@/components/shared/RefreshButton';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -61,6 +61,7 @@ export const ExplorerPage: React.FC = () => {
       })
     );
     setSnapshots(res);
+    return res.some((r) => r.data !== null);
   }, []);
 
   useEffect(() => {
@@ -125,10 +126,7 @@ export const ExplorerPage: React.FC = () => {
           </p>
         </div>
 
-        <Button variant="outline" className="self-start md:self-auto shrink-0" onClick={pollAll}>
-          <RefreshCw className="h-4 w-4" />
-          <span>Làm mới</span>
-        </Button>
+        <RefreshButton label="Làm mới" className="self-start md:self-auto shrink-0" onRefresh={pollAll} />
       </motion.div>
 
       {/* SECTION 1: UNIFIED BLOCKCHAIN TIMELINE */}

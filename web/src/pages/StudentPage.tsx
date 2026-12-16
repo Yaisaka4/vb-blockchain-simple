@@ -10,7 +10,6 @@ import {
   Boxes,
   ShieldCheck,
   Sparkles,
-  RefreshCw,
   UserCheck,
 } from 'lucide-react';
 import { appAlert } from '@/lib/notify';
@@ -18,6 +17,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { getStudentCertificatesAcrossNodes, type CertificateRecord } from '@/lib/api';
 import { formatDateTime, shortHash } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { RefreshButton } from '@/components/shared/RefreshButton';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -40,17 +40,18 @@ export const StudentPage: React.FC = () => {
   const [shareCert, setShareCert] = useState<CertificateRecord | null>(null);
 
   const fetchMyDiplomas = useCallback(async () => {
-    setLoading(true);
     try {
       const { data, nodeLabel } = await getStudentCertificatesAcrossNodes(myStudentId);
       setCerts(data);
       setAnsweredNode(nodeLabel);
       appAlert.dismiss('student-fetch-err');
+      return true;
     } catch (err: unknown) {
       appAlert.error('Không thể tải hồ sơ văn bằng', {
         id: 'student-fetch-err',
         description: err instanceof Error ? err.message : undefined,
       });
+      return false;
     } finally {
       setLoading(false);
     }
@@ -58,7 +59,11 @@ export const StudentPage: React.FC = () => {
 
   useEffect(() => {
     fetchMyDiplomas();
-    return () => appAlert.dismiss('student-fetch-err');
+    const timer = window.setInterval(fetchMyDiplomas, 4000);
+    return () => {
+      window.clearInterval(timer);
+      appAlert.dismiss('student-fetch-err');
+    };
   }, [fetchMyDiplomas]);
 
   const shareUrl = shareCert
@@ -96,15 +101,7 @@ export const StudentPage: React.FC = () => {
           </p>
         </div>
 
-        <Button
-          variant="outline"
-          className="self-start sm:self-auto"
-          onClick={fetchMyDiplomas}
-          disabled={loading}
-        >
-          <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-          <span>Làm mới</span>
-        </Button>
+        <RefreshButton label="Làm mới" className="self-start sm:self-auto" onRefresh={fetchMyDiplomas} />
       </motion.div>
 
       {/* Personal Summary Strip */}

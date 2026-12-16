@@ -13,7 +13,6 @@ import {
   CheckCircle2,
   Copy,
   Download,
-  RefreshCw,
   Lock,
 } from 'lucide-react';
 import { appAlert } from '@/lib/notify';
@@ -41,6 +40,7 @@ import {
 } from '@/lib/schemas';
 import { fileToBase64, formatBytes, formatDateTime, shortHash } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { RefreshButton } from '@/components/shared/RefreshButton';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
@@ -138,6 +138,7 @@ export const UniversityPage: React.FC = () => {
         );
         setIssuedCerts(details);
       }
+      return true;
     } catch {
       setOffline(true);
       appAlert.error(`Node của ${schoolName} đang ngoại tuyến`, {
@@ -145,6 +146,7 @@ export const UniversityPage: React.FC = () => {
         description: `Không kết nối được tới ${nodeUrl}. Hãy chạy node tools/start-local.js.`,
         durationMs: 0,
       });
+      return false;
     }
   }, [nodeUrl, schoolIdx, schoolName]);
 
@@ -247,10 +249,7 @@ export const UniversityPage: React.FC = () => {
           </p>
         </div>
 
-        <Button variant="outline" className="self-start sm:self-auto" onClick={loadAll}>
-          <RefreshCw className="h-4 w-4" />
-          <span>Đồng bộ</span>
-        </Button>
+        <RefreshButton label="Đồng bộ" className="self-start sm:self-auto" onRefresh={loadAll} />
       </motion.div>
 
       <BlockWaitBanner
